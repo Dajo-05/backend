@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: codesa-postgres
+    environment:
+      POSTGRES_DB: codesa_mvp
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - codesa_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d codesa_mvp"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: codesa-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8081
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/codesa_mvp
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      APP_JWT_SECRET: codesa-super-secret-key-para-jwt-2026-minimo-32-caracteres
+      APP_JWT_EXPIRATION_MS: 3600000
+    ports:
+      - "8081:8081"
+
+volumes:
+  codesa_postgres_data:
